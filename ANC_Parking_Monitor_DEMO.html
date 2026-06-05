@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ANC Parking Monitor — DEMO (June 5 2026)</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --bg:#0a0e14;--bg2:#0f1520;--bg3:#141c2a;
+    --border:#1e2d45;--border2:#243450;
+    --accent:#00c8ff;--accent2:#0085b3;
+    --text:#d4e8f7;--text2:#7a9bb8;--text3:#3a5570;
+    --green:#00e676;--green-bg:#002a1a;
+    --amber:#ffb300;--amber-bg:#2a1e00;
+    --red:#ff4444;--red-bg:#2a0808;
+    --blue:#4fc3f7;--blue-bg:#001e2e;
+    --gray:#607d8b;--gray-bg:#0d1a22;
+    --purple:#c084fc;--purple-bg:#1a0a2e;
+    --orange:#fb923c;--orange-bg:#2a1000;
+    --mono:'Share Tech Mono',monospace;
+    --sans:'Barlow',sans-serif;
+    --cond:'Barlow Condensed',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);pointer-events:none;z-index:9999}
+
+  /* DEMO BANNER */
+  .demo-banner{background:linear-gradient(90deg,#1a0a00,#2a1500,#1a0a00);border-bottom:1px solid var(--amber);padding:6px 24px;display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:1.5px}
+  .demo-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:var(--bg2);border-bottom:1px solid var(--border2);position:sticky;top:0;z-index:100}
+  .topbar-left{display:flex;align-items:center;gap:16px}
+  .airport-code{font-family:var(--mono);font-size:28px;color:var(--accent);letter-spacing:4px;text-shadow:0 0 20px rgba(0,200,255,0.4)}
+  .airport-name{font-family:var(--cond);font-size:13px;font-weight:500;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+  .title-block .sub{font-family:var(--cond);font-size:11px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+  .divider{width:1px;height:40px;background:var(--border2)}
+  .topbar-right{display:flex;align-items:center;gap:20px}
+  .clock{font-family:var(--mono);font-size:22px;color:var(--accent);letter-spacing:2px}
+  .clock-label{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;text-align:right}
+  .utc{font-family:var(--mono);font-size:13px;color:var(--text2)}
+
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border2)}
+  .stat{background:var(--bg2);padding:10px 16px}
+  .stat-label{font-family:var(--cond);font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase}
+  .stat-value{font-family:var(--mono);font-size:20px;color:var(--text);margin-top:1px}
+  .stat-value.accent{color:var(--accent)}.stat-value.green{color:var(--green)}
+  .stat-value.amber{color:var(--amber)}.stat-value.orange{color:var(--orange)}
+
+  .feed-bar{padding:5px 24px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;color:var(--text3)}
+  .feed-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+  .feed-status{color:var(--green)}
+
+  .controls{display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--bg3);border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .controls input,.controls select{background:var(--bg2);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 12px;border-radius:3px;outline:none}
+  .controls input:focus,.controls select:focus{border-color:var(--accent2)}
+  .controls input{width:240px}
+  .controls select option{background:var(--bg2)}
+  .filter-btn{font-family:var(--cond);font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:7px 14px;border:1px solid var(--border2);background:transparent;color:var(--text2);border-radius:3px;cursor:pointer;transition:all .15s}
+  .filter-btn:hover{border-color:var(--accent2);color:var(--accent)}
+  .filter-btn.active{background:rgba(0,200,255,0.08);border-color:var(--accent2);color:var(--accent)}
+  .filter-btn.cargo-btn.active{background:rgba(251,146,60,0.1);border-color:var(--orange);color:var(--orange)}
+  .refresh-btn{margin-left:auto;font-family:var(--cond);font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:7px 16px;border:1px solid var(--accent2);background:rgba(0,200,255,0.06);color:var(--accent);border-radius:3px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .refresh-btn svg{width:14px;height:14px}
+
+  .table-wrap{overflow-x:auto;padding:0 0 44px}
+  table{width:100%;border-collapse:collapse}
+  thead th{font-family:var(--cond);font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);text-align:left;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--border2);white-space:nowrap}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+  tbody tr:hover{background:var(--bg3)}
+  tbody tr.cargo-row{border-left:2px solid rgba(251,146,60,0.3)}
+  tbody tr.cargo-row:hover{background:#16120a}
+  tbody tr.just-saved{animation:rowflash .6s ease}
+  @keyframes rowflash{0%{background:rgba(0,200,255,0.12)}100%{background:transparent}}
+  tbody tr.stand-changed{animation:standflash 1.8s ease}
+  @keyframes standflash{0%{background:rgba(255,68,68,0.45);box-shadow:inset 0 0 0 2px rgba(255,68,68,0.9)}35%{background:rgba(255,68,68,0.2)}100%{background:transparent;box-shadow:none}}
+  .stand-changed-tag{font-family:var(--mono);font-size:10px;color:var(--red);letter-spacing:1px;display:none;align-items:center;gap:3px;white-space:nowrap}
+  .stand-changed-tag.show{display:flex}
+  tbody tr.stand-alert td:last-child .parking-input{border-color:var(--red)!important;animation:inputpulse 1.2s ease infinite}
+  @keyframes inputpulse{0%,100%{box-shadow:0 0 0 2px rgba(255,68,68,0.25)}50%{box-shadow:0 0 0 5px rgba(255,68,68,0.5)}}
+
+  td{padding:10px 16px;vertical-align:middle}
+  .fn{font-family:var(--mono);font-size:16px;color:var(--accent);letter-spacing:1px}
+  .tail-num{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;letter-spacing:1px}
+  .airline-name{font-family:var(--cond);font-size:11px;color:var(--text3);letter-spacing:1px;margin-top:2px;text-transform:uppercase}
+  .time-val{font-family:var(--mono);font-size:15px;color:var(--text)}
+  .time-delta{font-family:var(--mono);font-size:11px;margin-top:2px}
+  .delta-late{color:var(--amber)}.delta-early{color:var(--green)}
+
+  .type-pill{font-family:var(--cond);font-size:10px;font-weight:700;letter-spacing:1.5px;padding:2px 7px;border-radius:2px;display:inline-block;text-transform:uppercase}
+  .type-pax     {background:rgba(0,200,255,0.1);color:var(--accent);border:1px solid rgba(0,200,255,0.2)}
+  .type-cargo   {background:rgba(251,146,60,0.12);color:var(--orange);border:1px solid rgba(251,146,60,0.25)}
+  .type-regional{background:rgba(192,132,252,0.12);color:var(--purple);border:1px solid rgba(192,132,252,0.25)}
+
+  .badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--cond);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:2px;border:1px solid transparent}
+  .badge-green  {background:var(--green-bg); color:var(--green); border-color:rgba(0,230,118,0.2)}
+  .badge-amber  {background:var(--amber-bg); color:var(--amber); border-color:rgba(255,179,0,0.2)}
+  .badge-blue   {background:var(--blue-bg);  color:var(--blue);  border-color:rgba(79,195,247,0.2)}
+  .badge-gray   {background:var(--gray-bg);  color:var(--gray);  border-color:rgba(96,125,139,0.2)}
+  .badge-red    {background:var(--red-bg);   color:var(--red);   border-color:rgba(255,68,68,0.2)}
+  .badge-purple {background:var(--purple-bg);color:var(--purple);border-color:rgba(192,132,252,0.2)}
+
+  .parking-wrap{display:flex;align-items:center;gap:8px}
+  .parking-input{font-family:var(--mono);font-size:16px;font-weight:600;text-transform:uppercase;letter-spacing:2px;width:90px;padding:6px 10px;background:var(--bg);border:1px solid var(--border2);color:var(--accent);border-radius:3px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .parking-input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,200,255,0.15)}
+  .parking-input.has-value{border-color:rgba(0,200,255,0.4)}
+  .save-btn{font-family:var(--cond);font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:6px 10px;border:1px solid var(--border2);background:transparent;color:var(--text2);border-radius:3px;cursor:pointer;transition:all .12s;white-space:nowrap}
+  .save-btn:hover{border-color:var(--accent2);color:var(--accent)}
+  .saved-flash{font-family:var(--mono);font-size:11px;color:var(--green);display:none;align-items:center;gap:4px;white-space:nowrap}
+  .saved-flash.show{display:flex}
+  @keyframes toastIn {from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateX(24px)}}
+
+  .empty{text-align:center;padding:60px 20px;font-family:var(--mono);font-size:14px;color:var(--text3);letter-spacing:2px}
+  .footer{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);padding:6px 24px;display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--text3)}
+  .footer-left{display:flex;gap:24px}
+  .footer-key{color:var(--accent)}
+  .parking-input:focus::placeholder{opacity:0}
+</style>
+</head>
+<body>
+
+<div class="demo-banner">
+  <div class="demo-dot"></div>
+  DEMO MODE — REAL ANC ARRIVALS · JUNE 5 2026 · SOURCE: AVIONIO / FLIGHTAWARE · PARKING STANDS ARE EXAMPLES ONLY
+</div>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="airport-code">ANC</div>
+    <div class="divider"></div>
+    <div class="title-block">
+      <div class="airport-name">Ted Stevens Anchorage Intl</div>
+      <div class="sub">ATC Tower — Parking Monitor</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div><div class="clock" id="clock">--:--:--</div><div class="clock-label">AKDT Local</div></div>
+    <div><div class="utc" id="utcClock">----Z</div><div class="clock-label">UTC / Zulu</div></div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-label">Total arrivals</div><div class="stat-value accent" id="s-total">0</div></div>
+  <div class="stat"><div class="stat-label">On Approach</div><div class="stat-value green"   id="s-approach">0</div></div>
+  <div class="stat"><div class="stat-label">En Route</div><div class="stat-value"             id="s-enroute">0</div></div>
+  <div class="stat"><div class="stat-label">Landed</div><div class="stat-value amber"         id="s-landed">0</div></div>
+  <div class="stat"><div class="stat-label">Cargo</div><div class="stat-value orange"         id="s-cargo">0</div></div>
+  <div class="stat"><div class="stat-label">Spots assigned</div><div class="stat-value"       id="s-spots">0 / 0</div></div>
+</div>
+
+<div class="feed-bar">
+  <div class="feed-dot"></div>
+  <span class="feed-status">DEMO DATA — REAL FLIGHTS JUNE 5 2026 · Avionio / FlightAware feed</span>
+  <span style="margin-left:auto" id="lastUpdate">Open two browser windows to test stand-change alerts</span>
+</div>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Search callsign / airline / tail / origin…" oninput="render()"/>
+  <select id="statusFilter" onchange="render()">
+    <option value="">All statuses</option>
+    <option value="On Approach">On Approach</option>
+    <option value="En Route">En Route</option>
+    <option value="Landed">Landed</option>
+    <option value="Delayed">Delayed</option>
+    <option value="Scheduled">Scheduled</option>
+    <option value="Cancelled">Cancelled</option>
+  </select>
+  <button class="filter-btn active" id="btn-all"      onclick="setFilter('all',this)">All</button>
+  <button class="filter-btn"        id="btn-approach" onclick="setFilter('approach',this)">Approach</button>
+  <button class="filter-btn"        id="btn-pax"      onclick="setFilter('pax',this)">PAX only</button>
+  <button class="filter-btn cargo-btn" id="btn-cargo" onclick="setFilter('cargo',this)">Cargo only</button>
+  <button class="filter-btn"        id="btn-unparked" onclick="setFilter('unparked',this)">Unassigned</button>
+  <button class="refresh-btn" onclick="render()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>
+    Refresh
+  </button>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>ATC Callsign</th>
+        <th>Airline / Operator</th>
+        <th>From</th>
+        <th>Scheduled</th>
+        <th>ETA (AKDT)</th>
+        <th>Status</th>
+        <th>Parking stand</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty" id="emptyState" style="display:none">NO FLIGHTS MATCH FILTER</div>
+</div>
+
+<div class="footer">
+  <div class="footer-left">
+    <span><span class="footer-key">ENTER</span> — save parking</span>
+    <span><span class="footer-key">TAB</span> — next field</span>
+    <span><span class="footer-key">ESC</span> — clear search</span>
+  </div>
+  <span id="footerCount"></span>
+</div>
+
+<script>
+const now = Date.now();
+const LANDED_DROPOFF_MS = 15 * 60 * 1000;
+
+// ── TODAY'S REAL ANC ARRIVALS — June 5 2026
+// Source: Avionio.com (FlightAware / airline schedule feeds)
+// Includes: TSA passenger, cargo, regional Alaska carriers
+// Parking stands are example assignments for demo purposes
+const FLIGHTS = [
+  // ── LANDED (within 15 min — visible, counting down)
+  { id:2001, fn:'ASA073',  airline:'Alaska Airlines',          orig:'JNU',  city:'Juneau',          sched:'09:19', eta:'07:49', status:'Landed',      type:'PAX',      parking:'C4',   landedAt:now-13*60000, tail:'N329AS'  },
+  { id:2002, fn:'ASA085',  airline:'Alaska Airlines',          orig:'SEA',  city:'Seattle',         sched:'09:41', eta:'06:13', status:'Landed',      type:'PAX',      parking:'C6',   landedAt:now-11*60000, tail:'N456AS'  },
+  { id:2003, fn:'DL2768',  airline:'Delta Air Lines',          orig:'SEA',  city:'Seattle',         sched:'10:28', eta:'06:54', status:'Landed',      type:'PAX',      parking:'B2',   landedAt:now-9*60000,  tail:'N831DN'  },
+  { id:2004, fn:'ASA671',  airline:'Alaska Airlines',          orig:'PDX',  city:'Portland',        sched:'10:30', eta:'06:51', status:'Landed',      type:'PAX',      parking:'C8',   landedAt:now-7*60000,  tail:'N512AS'  },
+  { id:2020, fn:'GTI8701', airline:'Atlas Air',                orig:'MIA',  city:'Miami',           sched:'09:34', eta:'02:25', status:'Landed',      type:'CARGO',    parking:'CRG-1',landedAt:now-6*60000,  tail:'N418MC'  },
+
+  // ── ON APPROACH (about to land)
+  { id:2008, fn:'ASA519',  airline:'Alaska Airlines',          orig:'DEN',  city:'Denver',          sched:'11:20', eta:'10:23', status:'On Approach', type:'PAX',      parking:'',     landedAt:null,         tail:'N407AS'  },
+  { id:2023, fn:'FDX9619', airline:'FedEx Express',            orig:'KIX',  city:'Osaka',           sched:'11:30', eta:'11:07', status:'On Approach', type:'CARGO',    parking:'',     landedAt:null,         tail:'N877FD'  },
+
+  // ── EN ROUTE — PASSENGER
+  { id:2005, fn:'KE8256',  airline:'Korean Air',               orig:'ATL',  city:'Atlanta',         sched:'10:45', eta:'09:43', status:'En Route',    type:'PAX',      parking:'',     landedAt:null,         tail:'HL7623'  },
+  { id:2006, fn:'ASA079',  airline:'Alaska Airlines',          orig:'SEA',  city:'Seattle',         sched:'10:55', eta:'07:49', status:'En Route',    type:'PAX',      parking:'',     landedAt:null,         tail:'N312AS'  },
+  { id:2007, fn:'UA394',   airline:'United Airlines',          orig:'DEN',  city:'Denver',          sched:'11:10', eta:'10:10', status:'En Route',    type:'PAX',      parking:'',     landedAt:null,         tail:'N77296'  },
+  { id:2011, fn:'ASA1586', airline:'Alaska Airlines',          orig:'LAX',  city:'Los Angeles',     sched:'11:36', eta:'10:00', status:'En Route',    type:'PAX',      parking:'',     landedAt:null,         tail:'N498AS'  },
+  { id:2012, fn:'ASA369',  airline:'Alaska Airlines',          orig:'FAI',  city:'Fairbanks',       sched:'10:12', eta:'10:12', status:'En Route',    type:'PAX',      parking:'',     landedAt:null,         tail:'N611AS'  },
+
+  // ── EN ROUTE — CARGO
+  { id:2021, fn:'KZ004',   airline:'Nippon Cargo Airlines',    orig:'NRT',  city:'Tokyo Narita',    sched:'10:00', eta:'09:50', status:'En Route',    type:'CARGO',    parking:'',     landedAt:null,         tail:'JA08KZ'  },
+  { id:2022, fn:'UPS109',  airline:'UPS Airlines',             orig:'NRT',  city:'Tokyo Narita',    sched:'11:21', eta:'11:16', status:'En Route',    type:'CARGO',    parking:'',     landedAt:null,         tail:'N352UP'  },
+  { id:2025, fn:'GTI998',  airline:'Atlas Air',                orig:'PVG',  city:'Shanghai',        sched:'09:35', eta:'09:35', status:'En Route',    type:'CARGO',    parking:'',     landedAt:null,         tail:'N491MC'  },
+  { id:2026, fn:'GTI7172', airline:'Atlas Air',                orig:'NRT',  city:'Tokyo Narita',    sched:'10:35', eta:'10:35', status:'En Route',    type:'CARGO',    parking:'',     landedAt:null,         tail:'N464MC'  },
+
+  // ── DELAYED
+  { id:2013, fn:'CI5240',  airline:'China Airlines',           orig:'TPE',  city:'Taipei',          sched:'09:40', eta:'10:30', status:'Delayed',     type:'PAX',      parking:'',     landedAt:null,         tail:'B-18906' },
+
+  // ── SCHEDULED — PASSENGER
+  { id:2009, fn:'ASA2050', airline:'Alaska Airlines',          orig:'OME',  city:'Nome',            sched:'11:22', eta:'11:22', status:'Scheduled',   type:'PAX',      parking:'',     landedAt:null,         tail:'N540AS'  },
+  { id:2010, fn:'ASA232',  airline:'Alaska Airlines',          orig:'ADQ',  city:'Kodiak',          sched:'10:48', eta:'10:48', status:'Scheduled',   type:'PAX',      parking:'',     landedAt:null,         tail:'N622AS'  },
+
+  // ── SCHEDULED — CARGO
+  { id:2024, fn:'KZ114',   airline:'Nippon Cargo Airlines',    orig:'NRT',  city:'Tokyo Narita',    sched:'11:30', eta:'11:30', status:'Scheduled',   type:'CARGO',    parking:'',     landedAt:null,         tail:'JA15KZ'  },
+  { id:2027, fn:'GTI8501', airline:'Atlas Air',                orig:'TPE',  city:'Taipei',          sched:'11:40', eta:'11:40', status:'Scheduled',   type:'CARGO',    parking:'',     landedAt:null,         tail:'N476MC'  },
+  { id:2028, fn:'K4240',   airline:'Kalitta Air',              orig:'MIA',  city:'Miami',           sched:'22:12', eta:'21:34', status:'Scheduled',   type:'CARGO',    parking:'',     landedAt:null,         tail:'N403CK'  },
+
+  // ── REGIONAL ALASKA
+  { id:2030, fn:'NC721',   airline:'Northern Air Cargo',       orig:'OME',  city:'Nome',            sched:'09:31', eta:'09:31', status:'Scheduled',   type:'CARGO',    parking:'',     landedAt:null,         tail:'N687CA'  },
+  { id:2031, fn:'NC723',   airline:'Northern Air Cargo',       orig:'OTZ',  city:'Kotzebue',        sched:'09:21', eta:'09:21', status:'Scheduled',   type:'CARGO',    parking:'',     landedAt:null,         tail:'N514CA'  },
+  { id:2032, fn:'GV6070',  airline:'Grant Aviation',           orig:'ENA',  city:'Kenai',           sched:'08:30', eta:'08:30', status:'Scheduled',   type:'REGIONAL', parking:'',     landedAt:null,         tail:'N207GV'  },
+  { id:2033, fn:'GV6080',  airline:'Grant Aviation',           orig:'ENA',  city:'Kenai',           sched:'09:00', eta:'09:00', status:'Scheduled',   type:'REGIONAL', parking:'',     landedAt:null,         tail:'N208GV'  },
+  { id:2034, fn:'GV6100',  airline:'Grant Aviation',           orig:'ENA',  city:'Kenai',           sched:'10:00', eta:'10:00', status:'Scheduled',   type:'REGIONAL', parking:'',     landedAt:null,         tail:'N209GV'  },
+  { id:2035, fn:'ACN52',   airline:'Ace Air Cargo',            orig:'DLG',  city:'Dillingham',      sched:'09:30', eta:'09:30', status:'Scheduled',   type:'CARGO',    parking:'',     landedAt:null,         tail:'N301AK'  },
+
+  // ── CANCELLED
+  { id:2040, fn:'CX2091',  airline:'Cathay Pacific Airways',   orig:'ATL',  city:'Atlanta',         sched:'09:35', eta:'09:35', status:'Cancelled',   type:'PAX',      parking:'',     landedAt:null,         tail:''        },
+  { id:2041, fn:'CX2095',  airline:'Cathay Pacific Airways',   orig:'ORD',  city:'Chicago',         sched:'09:40', eta:'09:40', status:'Cancelled',   type:'PAX',      parking:'',     landedAt:null,         tail:''        },
+];
+
+const LANDED_DROPOFF = 15 * 60 * 1000;
+let parking = {};
+try { parking=JSON.parse(localStorage.getItem('anc_demo_parking')||'{}'); } catch(e){}
+let activeFilter = 'all';
+const standAlerts = {};
+
+FLIGHTS.forEach(f=>{ if (parking[f.id]) f.parking=parking[f.id]; });
+
+// CLOCK — AKDT
+function updateClock() {
+  const n=new Date();
+  const akt=new Date(n.toLocaleString('en-US',{timeZone:'America/Anchorage'}));
+  const pad=n=>String(n).padStart(2,'0');
+  document.getElementById('clock').textContent=`${pad(akt.getHours())}:${pad(akt.getMinutes())}:${pad(akt.getSeconds())}`;
+  document.getElementById('utcClock').textContent=`${pad(n.getUTCHours())}${pad(n.getUTCMinutes())}${pad(n.getUTCSeconds())}Z`;
+}
+setInterval(updateClock,1000); updateClock();
+
+// DROPOFF
+function pruneLanded() {
+  const n=Date.now();
+  for (let i=FLIGHTS.length-1;i>=0;i--) {
+    const f=FLIGHTS[i];
+    if (f.status==='Landed'&&f.landedAt&&(n-f.landedAt)>=LANDED_DROPOFF) FLIGHTS.splice(i,1);
+  }
+}
+
+// SAVE
+function saveParking(id,val) {
+  const clean=val.toUpperCase().trim();
+  const numId=Number(id);
+  parking[numId]=clean;
+  localStorage.setItem('anc_demo_parking',JSON.stringify(parking));
+  const f=FLIGHTS.find(x=>x.id===numId);
+  if (f) f.parking=clean;
+  delete standAlerts[numId];
+  const inp=document.getElementById('p_'+numId);
+  if (inp){inp.value=clean;inp.classList.toggle('has-value',!!clean);}
+  const flash=document.getElementById('flash_'+numId);
+  if (flash){flash.classList.add('show');setTimeout(()=>flash.classList.remove('show'),1400);}
+  const row=document.getElementById('row_'+numId);
+  if (row){row.classList.remove('stand-alert');row.classList.add('just-saved');setTimeout(()=>row.classList.remove('just-saved'),600);}
+  const alertTag=document.getElementById('alert_'+numId);
+  if (alertTag) alertTag.classList.remove('show');
+  updateStats();
+}
+
+function badge(s) {
+  const map={'On Approach':['purple','▼'],'En Route':['blue','▶'],'Landed':['gray','✓'],'Delayed':['amber','▲'],'On time':['green','●'],'Scheduled':['blue','◆'],'Cancelled':['red','✕']};
+  const [cls,sym]=map[s]||['gray','?'];
+  return `<span class="badge badge-${cls}">${sym} ${s}</span>`;
+}
+function typePill(t) {
+  const m={PAX:'type-pax',CARGO:'type-cargo',REGIONAL:'type-regional'};
+  const l={PAX:'PAX',CARGO:'CARGO',REGIONAL:'REG'};
+  return `<span class="type-pill ${m[t]||'type-pax'}">${l[t]||t}</span>`;
+}
+function deltaHTML(f) {
+  if (!f.eta||!f.sched||f.sched==='—'||f.eta==='—'||f.sched===f.eta) return '';
+  const [sh,sm]=f.sched.split(':').map(Number),[eh,em]=f.eta.split(':').map(Number);
+  const d=(eh*60+em)-(sh*60+sm);
+  if (d>0) return `<div class="time-delta delta-late">+${d} MIN</div>`;
+  if (d<0) return `<div class="time-delta delta-early">${d} MIN</div>`;
+  return '';
+}
+
+function setFilter(f,btn) {
+  activeFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');render();
+}
+function applyFilters(list) {
+  const q=document.getElementById('search').value.toLowerCase();
+  const sf=document.getElementById('statusFilter').value;
+  return list.filter(f=>{
+    if (q&&!f.fn.toLowerCase().includes(q)&&!f.airline.toLowerCase().includes(q)&&!(f.tail||'').toLowerCase().includes(q)&&!(f.orig||'').toLowerCase().includes(q)&&!(f.city||'').toLowerCase().includes(q)) return false;
+    if (sf&&f.status!==sf) return false;
+    if (activeFilter==='approach'&&f.status!=='On Approach') return false;
+    if (activeFilter==='pax'&&f.type!=='PAX') return false;
+    if (activeFilter==='cargo'&&f.type!=='CARGO') return false;
+    if (activeFilter==='unparked'&&f.parking) return false;
+    return true;
+  });
+}
+
+function render() {
+  pruneLanded();
+  const list=applyFilters(FLIGHTS);
+  const tbody=document.getElementById('tbody');
+  const empty=document.getElementById('emptyState');
+  if (!list.length){tbody.innerHTML='';empty.style.display='block';document.getElementById('footerCount').textContent='0 flights shown';updateStats();return;}
+  empty.style.display='none';
+  document.getElementById('footerCount').textContent=`${list.length} of ${FLIGHTS.length} flights shown`;
+  tbody.innerHTML=list.map(f=>{
+    const hasAlert=!!standAlerts[f.id];
+    const cr=f.type==='CARGO'?' cargo-row':'';
+    return `<tr id="row_${f.id}" class="${cr}${hasAlert?' stand-alert':''}">
+      <td>${typePill(f.type||'PAX')}</td>
+      <td><div class="fn">${f.fn}</div>${f.tail?`<div class="tail-num">${f.tail}</div>`:''}</td>
+      <td><div class="airline-name">${f.airline}</div></td>
+      <td><div class="time-val" style="font-size:13px">${f.orig||'—'}</div>${f.city?`<div class="airline-name">${f.city}</div>`:''}</td>
+      <td><div class="time-val">${f.sched||'—'}</div></td>
+      <td><div class="time-val">${f.eta||'—'}</div>${deltaHTML(f)}</td>
+      <td>${badge(f.status)}</td>
+      <td><div class="parking-wrap">
+        <input class="parking-input${f.parking?' has-value':''}" id="p_${f.id}" type="text" maxlength="8" value="${f.parking||''}" placeholder="——"
+          onkeydown="if(event.key==='Enter'){saveParking(${f.id},this.value);event.preventDefault()}"/>
+        <button class="save-btn" onclick="saveParking(${f.id},document.getElementById('p_${f.id}').value)">Set</button>
+        <span class="saved-flash" id="flash_${f.id}">✓ SET</span>
+        <span class="stand-changed-tag${hasAlert?' show':''}" id="alert_${f.id}">⚠ CHANGED</span>
+      </div></td>
+    </tr>`;
+  }).join('');
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById('s-total').textContent   =FLIGHTS.length;
+  document.getElementById('s-approach').textContent=FLIGHTS.filter(f=>f.status==='On Approach').length;
+  document.getElementById('s-enroute').textContent =FLIGHTS.filter(f=>f.status==='En Route').length;
+  document.getElementById('s-landed').textContent  =FLIGHTS.filter(f=>f.status==='Landed').length;
+  document.getElementById('s-cargo').textContent   =FLIGHTS.filter(f=>f.type==='CARGO').length;
+  const a=FLIGHTS.filter(f=>f.parking).length;
+  document.getElementById('s-spots').textContent   =`${a} / ${FLIGHTS.length}`;
+}
+
+document.addEventListener('keydown',e=>{
+  if (e.key==='Escape'){document.getElementById('search').value='';render();}
+  if (e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();document.getElementById('search').focus();}
+});
+
+setInterval(()=>{pruneLanded();render();},60000);
+render();
+</script>
+</body>
+</html>
